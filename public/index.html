@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="EHS 法规与标准可信检索、适用性判断和工具调用 MVP" />
+    <title>EHS Compass · 法规标准智能助手</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#dashboard" aria-label="EHS Compass 首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" role="img">
+              <path d="M18 2.5 31 9.9v16.2L18 33.5 5 26.1V9.9L18 2.5Z" fill="currentColor" opacity=".18"/>
+              <path d="M18 7.5 26.7 12.5v10L18 27.5l-8.7-5v-10L18 7.5Z" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="m18 11 1.9 5.1L25 18l-5.1 1.9L18 25l-1.9-5.1L11 18l5.1-1.9L18 11Z" fill="currentColor"/>
+            </svg>
+          </span>
+          <span>
+            <strong>EHS Compass</strong>
+            <small>法规标准智能助手</small>
+          </span>
+        </a>
+
+        <nav class="primary-nav" aria-label="主要导航">
+          <button class="nav-item is-active" type="button" data-view-target="dashboard">
+            <span class="nav-icon">⌂</span><span>工作台</span>
+          </button>
+          <button class="nav-item" type="button" data-view-target="catalog">
+            <span class="nav-icon">⌕</span><span>法规标准库</span>
+          </button>
+          <button class="nav-item" type="button" data-view-target="profile">
+            <span class="nav-icon">◎</span><span>企业适用性</span>
+          </button>
+          <button class="nav-item" type="button" data-view-target="tools">
+            <span class="nav-icon">↗</span><span>工具接口</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-card">
+          <span class="signal-dot"></span>
+          <div>
+            <strong>审慎模式已开启</strong>
+            <p>仅用已登记来源作答；冲突或缺证据时转人工复核。</p>
+          </div>
+        </div>
+
+        <footer class="sidebar-footer">
+          <span>Prototype v0.1.0</span>
+          <span id="sidebarAsOf">核验截至 —</span>
+        </footer>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu" type="button" aria-label="打开导航">☰</button>
+          <div>
+            <p class="topbar-kicker">可信来源 · 明确状态 · 可追溯引用</p>
+            <h2 id="viewTitle">合规工作台</h2>
+          </div>
+          <div class="topbar-actions">
+            <span class="dataset-badge" id="datasetBadge">数据加载中</span>
+            <button class="icon-button" id="refreshButton" type="button" title="刷新数据" aria-label="刷新数据">↻</button>
+          </div>
+        </header>
+
+        <section class="view is-active" id="view-dashboard" data-view="dashboard">
+          <div class="hero-panel">
+            <div class="hero-copy">
+              <span class="eyebrow">EHS REGULATORY INTELLIGENCE</span>
+              <h1>从“找到文件”到<br /><em>知道该做什么</em></h1>
+              <p>统一检索安全生产、职业卫生、生态环境与特种设备要求，先核对状态和来源，再形成可执行的合规判断。</p>
+              <form class="hero-search" id="heroSearchForm">
+                <label class="sr-only" for="heroSearch">搜索法规或标准</label>
+                <span aria-hidden="true">⌕</span>
+                <input id="heroSearch" type="search" placeholder="输入标准号、法规名称或业务场景，例如：GBZ 188" autocomplete="off" />
+                <button type="submit">可信检索</button>
+              </form>
+              <div class="trust-row">
+                <span>✓ 官方来源</span>
+                <span>✓ 时效状态</span>
+                <span>✓ 权限分层</span>
+                <span>✓ 条款引用</span>
+              </div>
+            </div>
+            <div class="hero-orbit" aria-hidden="true">
+              <div class="orbit orbit-one"></div>
+              <div class="orbit orbit-two"></div>
+              <div class="core-mark">
+                <span>EHS</span>
+                <small>可信底座</small>
+              </div>
+              <span class="orbit-tag tag-one">安全生产</span>
+              <span class="orbit-tag tag-two">职业卫生</span>
+              <span class="orbit-tag tag-three">生态环境</span>
+              <span class="orbit-tag tag-four">特种设备</span>
+            </div>
+          </div>
+
+          <div class="section-heading compact-heading">
+            <div>
+              <span class="eyebrow dark">DATA PULSE</span>
+              <h3>知识库状态</h3>
+            </div>
+            <p id="datasetNotice">正在读取数据集边界说明…</p>
+          </div>
+          <div class="stat-grid" id="statGrid" aria-live="polite"></div>
+
+          <div class="dashboard-grid">
+            <article class="panel changes-panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow dark">CHANGE RADAR</span>
+                  <h3>法规变化雷达</h3>
+                </div>
+                <button class="text-button" type="button" data-view-target="catalog">查看全部 →</button>
+              </div>
+              <div class="timeline" id="changeList"></div>
+            </article>
+
+            <article class="panel sources-panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow dark">SOURCE COVERAGE</span>
+                  <h3>官方来源覆盖</h3>
+                </div>
+                <span class="mini-badge" id="sourceCount">— 个来源</span>
+              </div>
+              <div class="source-list" id="sourceList"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="view-catalog" data-view="catalog" hidden>
+          <div class="page-intro">
+            <div>
+              <span class="eyebrow dark">VERIFIED CATALOG</span>
+              <h1>法规标准库</h1>
+              <p>先过滤地域、状态和来源，再对标题、标准号、摘要和条款提示做混合检索。</p>
+            </div>
+            <div class="boundary-note">
+              <strong>内容边界</strong>
+              <span>题录可查 ≠ 全文可传播</span>
+            </div>
+          </div>
+
+          <form class="filter-panel" id="catalogFilters">
+            <div class="filter-search">
+              <span aria-hidden="true">⌕</span>
+              <input type="search" name="query" id="catalogQuery" placeholder="标准号、名称、关键词或业务场景" />
+            </div>
+            <label>
+              <span>状态</span>
+              <select name="status" id="statusFilter">
+                <option value="">全部状态</option>
+                <option>现行有效</option>
+                <option>分阶段实施</option>
+                <option>即将实施</option>
+                <option>已废止</option>
+              </select>
+            </label>
+            <label>
+              <span>文件类型</span>
+              <select name="type" id="typeFilter"><option value="">全部类型</option></select>
+            </label>
+            <label>
+              <span>领域</span>
+              <select name="topic" id="topicFilter"><option value="">全部领域</option></select>
+            </label>
+            <label>
+              <span>官方来源</span>
+              <select name="sourceId" id="sourceFilter"><option value="">全部来源</option></select>
+            </label>
+            <button class="primary-button" type="submit">筛选</button>
+            <button class="ghost-button" id="resetFilters" type="button">重置</button>
+          </form>
+
+          <div class="result-bar">
+            <p><strong id="resultCount">0</strong> 条匹配结果</p>
+            <p id="activeFilterSummary">显示当前演示数据集</p>
+          </div>
+          <div class="document-grid" id="documentGrid" aria-live="polite"></div>
+        </section>
+
+        <section class="view" id="view-profile" data-view="profile" hidden>
+          <div class="page-intro">
+            <div>
+              <span class="eyebrow dark">APPLICABILITY ENGINE</span>
+              <h1>企业适用性初筛</h1>
+              <p>用透明标签规则匹配行业、危害因素、设施和主题；结果显示具体理由，不让模型黑箱判断。</p>
+            </div>
+            <div class="boundary-note warning-note">
+              <strong>不是最终法律判断</strong>
+              <span>高风险结论仍需专业人员复核</span>
+            </div>
+          </div>
+
+          <div class="profile-layout">
+            <form class="panel profile-form" id="profileForm">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow dark">COMPANY PROFILE</span>
+                  <h3>企业画像</h3>
+                </div>
+                <span class="mini-badge">保存在本机浏览器</span>
+              </div>
+
+              <div class="form-grid two-columns">
+                <label>
+                  <span>企业名称（可选）</span>
+                  <input name="companyName" placeholder="例如：某制造基地" />
+                </label>
+                <label>
+                  <span>所在地区</span>
+                  <input name="region" value="安徽" placeholder="省/自治区/直辖市" />
+                </label>
+              </div>
+
+              <fieldset>
+                <legend>行业</legend>
+                <div class="chip-group">
+                  <label class="choice-chip"><input type="checkbox" name="industries" value="制造业" checked /><span>制造业</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="industries" value="化工" /><span>化工</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="industries" value="纺织" /><span>纺织</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="industries" value="交通" /><span>交通</span></label>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>危害因素</legend>
+                <div class="chip-group">
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="危险化学品" /><span>危险化学品</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="职业病危害" /><span>职业病危害</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="粉尘" /><span>粉尘</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="噪声" /><span>噪声</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="废气" /><span>废气</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="废水" /><span>废水</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="特种设备" /><span>特种设备</span></label>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>设施</legend>
+                <div class="chip-group">
+                  <label class="choice-chip"><input type="checkbox" name="facilities" value="生产场所" checked /><span>生产场所</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="facilities" value="危化品仓库" /><span>危化品仓库</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="facilities" value="压力容器" /><span>压力容器</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="facilities" value="污水处理设施" /><span>污水处理设施</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="facilities" value="实验室" /><span>实验室</span></label>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>重点主题</legend>
+                <div class="chip-group">
+                  <label class="choice-chip"><input type="checkbox" name="topics" value="安全生产" checked /><span>安全生产</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="topics" value="职业卫生" /><span>职业卫生</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="topics" value="生态环境" /><span>生态环境</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="topics" value="特种设备" /><span>特种设备</span></label>
+                </div>
+              </fieldset>
+
+              <label class="toggle-row">
+                <input type="checkbox" name="includeUpcoming" checked />
+                <span><strong>纳入即将实施文件</strong><small>用于提前识别制度和设施调整需求</small></span>
+              </label>
+
+              <button class="primary-button full-button" type="submit">运行适用性初筛</button>
+            </form>
+
+            <div class="profile-results">
+              <div class="empty-state" id="profileEmpty">
+                <span class="empty-icon">◎</span>
+                <h3>等待企业画像</h3>
+                <p>完成左侧选择后，系统会按匹配得分列出可能适用的文件和具体理由。</p>
+              </div>
+              <div id="profileResultContent" hidden>
+                <div class="result-summary panel" id="profileSummary"></div>
+                <div class="applicability-list" id="applicabilityList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-tools" data-view="tools" hidden>
+          <div class="page-intro">
+            <div>
+              <span class="eyebrow dark">TOOL-FIRST ARCHITECTURE</span>
+              <h1>面向 AI 与企业系统的工具接口</h1>
+              <p>网页与 AI 共享同一检索、状态和适用性服务；后续可一一映射为 MCP Tools。</p>
+            </div>
+            <div class="api-health" id="apiHealth"><span></span>正在检查服务</div>
+          </div>
+
+          <div class="tool-grid">
+            <article class="tool-card">
+              <div class="tool-card-top"><span class="method post">POST</span><code>/api/tools/search_documents</code></div>
+              <h3>search_documents</h3>
+              <p>按自然语言、标准号、状态、类型、主题和来源检索。</p>
+              <pre><code>{
+  "query": "危险化学品",
+  "status": "现行有效",
+  "limit": 10
+}</code></pre>
+            </article>
+            <article class="tool-card">
+              <div class="tool-card-top"><span class="method post">POST</span><code>/api/tools/get_document_status</code></div>
+              <h3>get_document_status</h3>
+              <p>查询标准当前状态、实施日期、过渡安排和核验时间。</p>
+              <pre><code>{
+  "query": "GBZ 188-2025"
+}</code></pre>
+            </article>
+            <article class="tool-card">
+              <div class="tool-card-top"><span class="method post">POST</span><code>/api/tools/check_applicability</code></div>
+              <h3>check_applicability</h3>
+              <p>根据企业标签生成带匹配理由的候选清单。</p>
+              <pre><code>{
+  "industries": ["制造业"],
+  "hazards": ["危险化学品"],
+  "region": "安徽"
+}</code></pre>
+            </article>
+            <article class="tool-card">
+              <div class="tool-card-top"><span class="method post">POST</span><code>/api/tools/find_replacement_chain</code></div>
+              <h3>find_replacement_chain</h3>
+              <p>追踪标准历史版本、替代关系和生效节点。</p>
+              <pre><code>{
+  "query": "GBZ 188-2014"
+}</code></pre>
+            </article>
+          </div>
+
+          <article class="panel contract-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="eyebrow dark">RESPONSE CONTRACT</span>
+                <h3>可信返回契约</h3>
+              </div>
+            </div>
+            <div class="contract-grid">
+              <div><strong>身份</strong><span>标题、标准号、发布机关</span></div>
+              <div><strong>时效</strong><span>状态、实施日期、废止日期</span></div>
+              <div><strong>证据</strong><span>官方 URL、核验时间、核验等级</span></div>
+              <div><strong>权限</strong><span>公开全文、仅题录、私有授权</span></div>
+              <div><strong>适用性</strong><span>匹配理由、得分、置信级别</span></div>
+              <div><strong>边界</strong><span>争议点与人工复核提示</span></div>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <dialog class="document-dialog" id="documentDialog">
+      <div class="dialog-shell">
+        <button class="dialog-close" id="dialogClose" type="button" aria-label="关闭">×</button>
+        <div id="documentDetail"></div>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
+

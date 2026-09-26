@@ -1,0 +1,18 @@
+{
+  "name": "ehs-regulation-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EHS 法规与标准可信检索、适用性判断和工具调用 MVP",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "node --watch src/server.mjs",
+    "validate:data": "node scripts/validate-data.mjs",
+    "test": "node --test",
+    "check": "npm run validate:data && npm test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
+
