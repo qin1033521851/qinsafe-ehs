@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "EHSCompass"
+rootProject.name = "QinSafeEHS"
 include(":app")

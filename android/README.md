@@ -1,6 +1,6 @@
 # Android APK
 
-该目录将 EHS Compass 网页界面封装为自包含 Android WebView 应用。法规种子数据随 APK 打包，检索、详情和企业适用性可离线使用；打开官方来源需要联网。
+该目录将覃安EHS（QinSafe EHS）网页界面封装为自包含 Android WebView 应用。法规种子数据随 APK 打包，检索、详情和企业适用性可离线使用；打开官方来源需要联网。
 
 ## 构建要求
 

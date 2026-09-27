@@ -1,8 +1,8 @@
 {
-  "name": "ehs-regulation-assistant",
-  "version": "0.3.0",
+  "name": "qinsafe-ehs",
+  "version": "0.3.1",
   "private": true,
-  "description": "EHS 法规与标准可信检索、适用性判断和工具调用 MVP",
+  "description": "覃安EHS（QinSafe EHS）法规标准可信检索、适用性判断和工具调用应用",
   "type": "module",
   "scripts": {
     "start": "node src/server.mjs",

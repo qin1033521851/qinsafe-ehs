@@ -44,7 +44,7 @@ export async function handleLocalApi(path, options = {}) {
   if (method === 'GET' && url.pathname === '/api/health') {
     return {
       status: 'ok',
-      service: 'ehs-regulation-assistant-android',
+      service: 'qinsafe-ehs-android',
       datasetVersion: catalog.meta.datasetVersion,
       asOf: catalog.meta.asOf,
       timestamp: new Date().toISOString()

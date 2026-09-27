@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace = "com.ehscompass.assistant"
+    namespace = "com.qinsafe.ehs"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.ehscompass.assistant"
+        applicationId = "com.qinsafe.ehs"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
     }
 
     buildTypes {
