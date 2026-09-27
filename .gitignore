@@ -1,8 +1,7 @@
-node_modules/
-.DS_Store
-Thumbs.db
-*.log
-.env
-coverage/
-dist/
-
+.tooling/
+android/.gradle/
+android/local.properties
+android/app/build/
+android/app/src/main/assets/
+outputs/*.apk
+outputs/*.sha256

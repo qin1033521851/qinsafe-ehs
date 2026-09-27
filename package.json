@@ -1,13 +1,17 @@
 {
   "name": "ehs-regulation-assistant",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "EHS 法规与标准可信检索、适用性判断和工具调用 MVP",
   "type": "module",
   "scripts": {
     "start": "node src/server.mjs",
     "dev": "node --watch src/server.mjs",
+    "build:icons": "node scripts/generate-icons.mjs",
+    "build:apk": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-apk.ps1",
+    "bootstrap:android": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bootstrap-android.ps1",
     "validate:data": "node scripts/validate-data.mjs",
+    "pretest": "node scripts/sync-android-assets.mjs",
     "test": "node --test",
     "check": "npm run validate:data && npm test"
   },
