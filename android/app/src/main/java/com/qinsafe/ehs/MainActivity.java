@@ -1,4 +1,4 @@
-package com.ehscompass.assistant;
+package com.qinsafe.ehs;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;

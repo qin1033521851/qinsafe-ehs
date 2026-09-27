@@ -35,7 +35,7 @@ $sourceApk = Join-Path $androidRoot 'app\build\outputs\apk\debug\app-debug.apk'
 if (-not (Test-Path -LiteralPath $sourceApk)) { throw "Build completed but the APK was not found: $sourceApk" }
 
 New-Item -ItemType Directory -Force -Path $outputsRoot | Out-Null
-$targetApk = Join-Path $outputsRoot 'EHS-Compass-v0.3.0-debug.apk'
+$targetApk = Join-Path $outputsRoot 'QinSafe-EHS-v0.3.1-debug.apk'
 Copy-Item -LiteralPath $sourceApk -Destination $targetApk -Force
 $stream = [System.IO.File]::OpenRead($targetApk)
 try {
@@ -44,7 +44,7 @@ try {
     finally { $sha.Dispose() }
 }
 finally { $stream.Dispose() }
-[System.IO.File]::WriteAllText("$targetApk.sha256", "$hash  EHS-Compass-v0.3.0-debug.apk`n", [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText("$targetApk.sha256", "$hash  QinSafe-EHS-v0.3.1-debug.apk`n", [System.Text.UTF8Encoding]::new($false))
 
 Write-Host "APK generated: $targetApk"
 Write-Host "SHA-256: $hash"

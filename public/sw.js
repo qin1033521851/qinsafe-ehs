@@ -1,11 +1,11 @@
-const APP_CACHE = 'ehs-compass-app-v0.3.0';
-const DATA_CACHE = 'ehs-compass-data-v0.3.0';
+const APP_CACHE = 'qinsafe-ehs-app-v0.3.1';
+const DATA_CACHE = 'qinsafe-ehs-data-v0.3.1';
 const APP_SHELL = [
   '/',
   '/index.html',
-  '/styles.css?v=0.3.0',
-  '/app.js?v=0.3.0',
-  '/manifest.webmanifest?v=0.3.0',
+  '/styles.css?v=0.3.1',
+  '/app.js?v=0.3.1',
+  '/manifest.webmanifest?v=0.3.1',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon-180.png'

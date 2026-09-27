@@ -101,7 +101,7 @@ async function handleApi(request, response, url) {
   if (request.method === 'GET' && url.pathname === '/api/health') {
     sendJson(response, 200, {
       status: 'ok',
-      service: 'ehs-regulation-assistant',
+      service: 'qinsafe-ehs',
       datasetVersion: catalog.meta.datasetVersion,
       asOf: catalog.meta.asOf,
       timestamp: new Date().toISOString()
@@ -238,7 +238,7 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`EHS 法规标准智能助手已启动：http://127.0.0.1:${port}`);
+  console.log(`覃安EHS（QinSafe EHS）已启动：http://127.0.0.1:${port}`);
   console.log(`数据版本：${catalog.meta.datasetVersion}，核验截至：${catalog.meta.asOf}`);
 });
 

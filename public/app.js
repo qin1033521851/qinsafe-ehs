@@ -1,4 +1,4 @@
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.3.1';
 
 const state = {
   meta: null,
@@ -507,7 +507,7 @@ window.addEventListener('beforeinstallprompt', (event) => {
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
   updateInstallControls();
-  showToast('EHS Compass 已安装');
+  showToast('覃安EHS 已安装');
 });
 
 updateNetworkStatus();

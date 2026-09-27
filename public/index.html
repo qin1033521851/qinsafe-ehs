@@ -3,22 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="EHS 法规与标准可信检索、适用性判断和工具调用 MVP" />
+    <meta name="description" content="覃安EHS（QinSafe EHS）法规标准可信检索、适用性判断和工具调用应用" />
     <meta name="theme-color" content="#0b3030" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="EHS Compass" />
-    <title>EHS Compass · 法规标准智能助手</title>
-    <link rel="manifest" href="/manifest.webmanifest?v=0.3.0" />
+    <meta name="apple-mobile-web-app-title" content="覃安EHS" />
+    <title>覃安EHS · QinSafe EHS</title>
+    <link rel="manifest" href="/manifest.webmanifest?v=0.3.1" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
-    <link rel="stylesheet" href="/styles.css?v=0.3.0" />
+    <link rel="stylesheet" href="/styles.css?v=0.3.1" />
   </head>
   <body>
     <div class="app-shell">
       <aside class="sidebar">
-        <a class="brand" href="#dashboard" aria-label="EHS Compass 首页">
+        <a class="brand" href="#dashboard" aria-label="覃安EHS 首页">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 36 36" role="img">
               <path d="M18 2.5 31 9.9v16.2L18 33.5 5 26.1V9.9L18 2.5Z" fill="currentColor" opacity=".18"/>
@@ -27,8 +27,8 @@
             </svg>
           </span>
           <span>
-            <strong>EHS Compass</strong>
-            <small>法规标准智能助手</small>
+            <strong>覃安EHS</strong>
+            <small>QinSafe EHS</small>
           </span>
         </a>
 
@@ -56,7 +56,7 @@
         </div>
 
         <footer class="sidebar-footer">
-          <span id="sidebarVersion">App v0.3.0</span>
+          <span id="sidebarVersion">App v0.3.1</span>
           <span id="sidebarAsOf">核验截至 —</span>
         </footer>
       </aside>
@@ -71,7 +71,7 @@
           <div class="topbar-actions">
             <span class="network-status" id="networkStatus" role="status" aria-live="polite"><span aria-hidden="true"></span><strong>在线</strong></span>
             <span class="dataset-badge" id="datasetBadge">数据加载中</span>
-            <button class="install-button" id="installAppButton" type="button" title="安装 EHS Compass" aria-label="安装 EHS Compass"><span aria-hidden="true">⇩</span><strong>安装 App</strong></button>
+            <button class="install-button" id="installAppButton" type="button" title="安装覃安EHS" aria-label="安装覃安EHS"><span aria-hidden="true">⇩</span><strong>安装 App</strong></button>
             <button class="icon-button" id="refreshButton" type="button" title="刷新数据" aria-label="刷新数据">↻</button>
           </div>
         </header>
@@ -418,6 +418,6 @@
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script type="module" src="/app.js?v=0.3.0"></script>
+    <script type="module" src="/app.js?v=0.3.1"></script>
   </body>
 </html>
