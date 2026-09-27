@@ -23,6 +23,8 @@ const mimeTypes = new Map([
   ['.css', 'text/css; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'],
   ['.json', 'application/json; charset=utf-8'],
+  ['.webmanifest', 'application/manifest+json; charset=utf-8'],
+  ['.png', 'image/png'],
   ['.svg', 'image/svg+xml'],
   ['.ico', 'image/x-icon']
 ]);
@@ -71,10 +73,12 @@ async function serveStatic(pathname, response) {
     const info = await stat(filePath);
     if (!info.isFile()) return false;
     const body = await readFile(filePath);
+    const extension = extname(filePath);
+    const shouldRevalidate = extension === '.html' || extension === '.webmanifest' || requested === '/sw.js';
     response.writeHead(200, {
       'content-type': mimeTypes.get(extname(filePath)) || 'application/octet-stream',
       'content-length': body.length,
-      'cache-control': extname(filePath) === '.html' ? 'no-cache' : 'public, max-age=300'
+      'cache-control': shouldRevalidate ? 'no-cache' : 'public, max-age=300'
     });
     response.end(body);
     return true;

@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-
 const STATUS_PRIORITY = new Map([
   ['现行有效', 5],
   ['分阶段实施', 4],
@@ -34,12 +32,16 @@ function unique(values) {
   return [...new Set(values.filter(Boolean))];
 }
 
-export async function loadCatalog(filePath) {
-  const raw = await readFile(filePath, 'utf8');
-  const catalog = JSON.parse(raw);
+export function hydrateCatalog(catalog) {
   const sourceById = new Map(catalog.sources.map((source) => [source.id, source]));
   const documentById = new Map(catalog.documents.map((document) => [document.id, document]));
   return { ...catalog, sourceById, documentById };
+}
+
+export async function loadCatalog(filePath) {
+  const { readFile } = await import('node:fs/promises');
+  const raw = await readFile(filePath, 'utf8');
+  return hydrateCatalog(JSON.parse(raw));
 }
 
 function scoreTerm(document, term, factor = 1) {

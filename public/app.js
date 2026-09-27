@@ -1,3 +1,5 @@
+const APP_VERSION = '0.3.0';
+
 const state = {
   meta: null,
   stats: null,
@@ -6,6 +8,9 @@ const state = {
   documents: [],
   currentView: 'dashboard'
 };
+
+let deferredInstallPrompt = null;
+let localApiModulePromise = null;
 
 const viewTitles = {
   dashboard: '合规工作台',
@@ -33,7 +38,17 @@ function formatDate(value) {
   return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 }
 
+function isPackagedAndroidApp() {
+  return location.hostname === 'appassets.androidplatform.net';
+}
+
 async function api(path, options = {}) {
+  if (isPackagedAndroidApp()) {
+    localApiModulePromise ||= import('/local-api.mjs');
+    const { handleLocalApi } = await localApiModulePromise;
+    return handleLocalApi(path, options);
+  }
+
   const response = await fetch(path, {
     ...options,
     headers: { 'content-type': 'application/json', ...(options.headers || {}) }
@@ -49,6 +64,45 @@ function showToast(message) {
   toast.classList.add('is-visible');
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => toast.classList.remove('is-visible'), 2600);
+}
+
+function isStandaloneApp() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function updateNetworkStatus() {
+  const online = navigator.onLine;
+  const element = $('#networkStatus');
+  element.classList.toggle('is-offline', !online);
+  $('strong', element).textContent = online ? '在线' : '离线';
+}
+
+function updateInstallControls() {
+  const installed = isStandaloneApp() || isPackagedAndroidApp();
+  $('#installAppButton').hidden = installed;
+  $('#confirmInstallButton').hidden = !deferredInstallPrompt || installed;
+}
+
+async function requestAppInstall() {
+  if (!deferredInstallPrompt) {
+    $('#installDialog').showModal();
+    return;
+  }
+
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  updateInstallControls();
+  showToast(choice.outcome === 'accepted' ? '安装请求已确认' : '已取消安装，可稍后重试');
+}
+
+function registerAppShell() {
+  if (isPackagedAndroidApp() || !('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      showToast('离线功能暂不可用，在线检索不受影响');
+    });
+  });
 }
 
 function switchView(view, { updateHash = true } = {}) {
@@ -363,7 +417,7 @@ async function initialize() {
     state.changes = changes.items;
     state.documents = documents.items;
     $('#datasetBadge').textContent = `数据 v${meta.datasetVersion} · ${meta.asOf}`;
-    $('#sidebarVersion').textContent = `Prototype v${meta.datasetVersion}`;
+    $('#sidebarVersion').textContent = `App v${APP_VERSION}`;
     $('#sidebarAsOf').textContent = `核验截至 ${meta.asOf}`;
     $('#datasetNotice').textContent = meta.notice;
     renderStats();
@@ -385,6 +439,11 @@ document.addEventListener('click', (event) => {
   if (detailTarget) openDocument(detailTarget.dataset.documentId);
   const searchTarget = event.target.closest('[data-search-query]');
   if (searchTarget) runHeroSearch(searchTarget.dataset.searchQuery);
+  const externalTarget = event.target.closest('a[target="_blank"]');
+  if (externalTarget && isPackagedAndroidApp()) {
+    event.preventDefault();
+    location.href = externalTarget.href;
+  }
 });
 
 $('#heroSearchForm').addEventListener('submit', (event) => {
@@ -425,6 +484,12 @@ $('#dialogClose').addEventListener('click', () => $('#documentDialog').close());
 $('#documentDialog').addEventListener('click', (event) => {
   if (event.target === $('#documentDialog')) $('#documentDialog').close();
 });
+$('#installAppButton').addEventListener('click', requestAppInstall);
+$('#confirmInstallButton').addEventListener('click', requestAppInstall);
+$('#installDialogClose').addEventListener('click', () => $('#installDialog').close());
+$('#installDialog').addEventListener('click', (event) => {
+  if (event.target === $('#installDialog')) $('#installDialog').close();
+});
 $('#mobileMenu').addEventListener('click', () => $('.sidebar').classList.toggle('is-open'));
 $('#refreshButton').addEventListener('click', async () => {
   await initialize();
@@ -432,7 +497,22 @@ $('#refreshButton').addEventListener('click', async () => {
 });
 
 window.addEventListener('hashchange', () => switchView(location.hash.slice(1), { updateHash: false }));
+window.addEventListener('online', updateNetworkStatus);
+window.addEventListener('offline', updateNetworkStatus);
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  updateInstallControls();
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  updateInstallControls();
+  showToast('EHS Compass 已安装');
+});
 
+updateNetworkStatus();
+updateInstallControls();
+registerAppShell();
 restoreProfile();
 switchView(location.hash.slice(1) || 'dashboard', { updateHash: false });
 initialize();

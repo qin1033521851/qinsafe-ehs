@@ -2,10 +2,18 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="EHS 法规与标准可信检索、适用性判断和工具调用 MVP" />
+    <meta name="theme-color" content="#0b3030" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="EHS Compass" />
     <title>EHS Compass · 法规标准智能助手</title>
-    <link rel="stylesheet" href="/styles.css?v=0.2.0-20260927" />
+    <link rel="manifest" href="/manifest.webmanifest?v=0.3.0" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+    <link rel="stylesheet" href="/styles.css?v=0.3.0" />
   </head>
   <body>
     <div class="app-shell">
@@ -48,7 +56,7 @@
         </div>
 
         <footer class="sidebar-footer">
-          <span id="sidebarVersion">Prototype v0.2.0</span>
+          <span id="sidebarVersion">App v0.3.0</span>
           <span id="sidebarAsOf">核验截至 —</span>
         </footer>
       </aside>
@@ -61,7 +69,9 @@
             <h2 id="viewTitle">合规工作台</h2>
           </div>
           <div class="topbar-actions">
+            <span class="network-status" id="networkStatus" role="status" aria-live="polite"><span aria-hidden="true"></span><strong>在线</strong></span>
             <span class="dataset-badge" id="datasetBadge">数据加载中</span>
+            <button class="install-button" id="installAppButton" type="button" title="安装 EHS Compass" aria-label="安装 EHS Compass"><span aria-hidden="true">⇩</span><strong>安装 App</strong></button>
             <button class="icon-button" id="refreshButton" type="button" title="刷新数据" aria-label="刷新数据">↻</button>
           </div>
         </header>
@@ -392,7 +402,22 @@
       </div>
     </dialog>
 
+    <dialog class="document-dialog install-dialog" id="installDialog">
+      <div class="dialog-shell install-dialog-shell">
+        <button class="dialog-close" id="installDialogClose" type="button" aria-label="关闭安装说明">×</button>
+        <span class="eyebrow dark">INSTALL EHS COMPASS</span>
+        <h2>把法规助手安装成 App</h2>
+        <p class="install-lead">安装后可从桌面或主屏幕直接打开，并缓存最近访问的应用界面和查询数据。</p>
+        <div class="install-steps">
+          <article><span>01</span><div><strong>Windows / Android</strong><p>使用浏览器菜单中的“安装应用”或“添加到主屏幕”。</p></div></article>
+          <article><span>02</span><div><strong>iPhone / iPad</strong><p>在 Safari 中点击“分享”，然后选择“添加到主屏幕”。</p></div></article>
+          <article><span>03</span><div><strong>外部分享</strong><p>需要先发布到 HTTPS 公网地址，其他人才能通过链接安装。</p></div></article>
+        </div>
+        <button class="primary-button install-confirm" id="confirmInstallButton" type="button" hidden>立即安装</button>
+      </div>
+    </dialog>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script type="module" src="/app.js?v=0.2.0-20260927"></script>
+    <script type="module" src="/app.js?v=0.3.0"></script>
   </body>
 </html>
