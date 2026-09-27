@@ -6,6 +6,7 @@ import {
   assessApplicability,
   findReplacementChain,
   getDocumentStatus,
+  getSuggestions,
   loadCatalog,
   searchDocuments
 } from '../src/lib/catalog.mjs';
@@ -54,3 +55,48 @@ test('替代关系可以从历史版本追踪到新版本', () => {
   assert.ok(chain.edges.some((edge) => edge.from === 'gbz-188-2014' && edge.to === 'gbz-188-2025'));
 });
 
+test('输入烟花可以检索到烟花爆竹法规和规章', () => {
+  const result = searchDocuments(catalog, { query: '烟花' });
+  assert.ok(result.items.some((document) => document.id === 'reg-fireworks-2016'));
+  assert.ok(result.items.some((document) => document.id === 'rule-fireworks-production-2018'));
+  assert.ok(result.appliedFilters.matchedTopics.some((topic) => topic.keyword === '烟花'));
+});
+
+test('环境俗称可以联想到环境管理体系和环境法律', () => {
+  const result = searchDocuments(catalog, { query: '环保' });
+  assert.ok(result.items.some((document) => document.id === 'gbt-24001-2016'));
+  assert.ok(result.items.some((document) => document.id === 'law-environment-protection-2014'));
+  assert.ok(result.appliedFilters.expandedTerms.includes('环境管理体系'));
+});
+
+test('危化简称可以检索危险化学品仓储和重大危险源标准', () => {
+  const result = searchDocuments(catalog, { query: '危化' });
+  assert.ok(result.items.some((document) => document.id === 'gb-15603-2022'));
+  assert.ok(result.items.some((document) => document.id === 'gb-18218-2018'));
+});
+
+test('检索建议同时返回主题和相关正式文件', () => {
+  const result = getSuggestions(catalog, '有限空间', 8);
+  assert.equal(result.topics[0].keyword, '有限空间');
+  assert.ok(result.documents.some((document) => document.id === 'rule-confined-space-2023'));
+});
+
+test('每个首页主题词都至少能检索到一份正式文件', () => {
+  const emptyTopics = catalog.searchDictionary
+    .filter((entry) => searchDocuments(catalog, { query: entry.keyword, limit: 1 }).pagination.total === 0)
+    .map((entry) => entry.keyword);
+  assert.deepEqual(emptyTopics, []);
+});
+
+test('有限空间企业画像能返回对应规章并说明匹配原因', () => {
+  const result = assessApplicability(catalog, {
+    industries: ['工贸'],
+    hazards: ['有限空间'],
+    facilities: ['有限空间'],
+    topics: ['有限空间'],
+    region: '安徽'
+  });
+  const match = result.items.find((item) => item.document.id === 'rule-confined-space-2023');
+  assert.ok(match);
+  assert.ok(match.reasons.some((reason) => reason.includes('有限空间')));
+});

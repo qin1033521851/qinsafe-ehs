@@ -42,10 +42,10 @@ export async function loadCatalog(filePath) {
   return { ...catalog, sourceById, documentById };
 }
 
-function queryScore(document, query) {
-  if (!query) return 0;
-  const q = normalizeText(query);
-  const compactQuery = compactText(query);
+function scoreTerm(document, term, factor = 1) {
+  if (!term) return 0;
+  const q = normalizeText(term);
+  const compactQuery = compactText(term);
   const title = normalizeText(document.title);
   const number = normalizeText(document.number);
   const compactNumber = compactText(document.number);
@@ -57,7 +57,13 @@ function queryScore(document, query) {
       .join(' ')
   );
   const summary = normalizeText(document.summary);
-  const haystack = [title, number, keywords, topics, clauseText, summary].join(' ');
+  const applicabilityText = normalizeText([
+    ...(document.applicability?.industries || []),
+    ...(document.applicability?.hazards || []),
+    ...(document.applicability?.facilities || []),
+    ...(document.applicability?.subjects || [])
+  ].join(' '));
+  const haystack = [title, number, keywords, topics, clauseText, summary, applicabilityText].join(' ');
 
   let score = 0;
   if (compactQuery && compactNumber === compactQuery) score += 180;
@@ -70,13 +76,68 @@ function queryScore(document, query) {
   if (topics.includes(q)) score += 35;
   if (clauseText.includes(q)) score += 28;
   if (summary.includes(q)) score += 22;
+  if (applicabilityText.includes(q)) score += 20;
 
   const tokens = q.split(/[\s,，、;；/]+/).filter((token) => token.length > 1);
   for (const token of tokens) {
     if (haystack.includes(token)) score += 8;
   }
 
-  return score;
+  return Math.round(score * factor);
+}
+
+export function expandQuery(catalog, query) {
+  const rawQuery = String(query || '').trim();
+  if (!rawQuery) return { query: '', terms: [], matchedTopics: [] };
+
+  const normalizedQuery = normalizeText(rawQuery);
+  const compactQuery = compactText(rawQuery);
+  const matchedTopics = [];
+  const expandedTerms = [];
+
+  for (const entry of catalog.searchDictionary || []) {
+    const triggers = unique([entry.keyword, entry.label, ...(entry.aliases || []), ...(entry.expansions || [])]);
+    const matched = triggers.some((trigger) => {
+      const normalizedTrigger = normalizeText(trigger);
+      const compactTrigger = compactText(trigger);
+      if (!normalizedTrigger || !compactTrigger) return false;
+      return normalizedQuery.includes(normalizedTrigger)
+        || normalizedTrigger.includes(normalizedQuery)
+        || compactQuery.includes(compactTrigger)
+        || (compactQuery.length >= 2 && compactTrigger.includes(compactQuery));
+    });
+
+    if (!matched) continue;
+    matchedTopics.push({
+      keyword: entry.keyword,
+      label: entry.label,
+      description: entry.description
+    });
+    expandedTerms.push(entry.keyword, entry.label, ...(entry.aliases || []), ...(entry.expansions || []));
+  }
+
+  return {
+    query: rawQuery,
+    terms: unique([rawQuery, ...expandedTerms]).slice(0, 48),
+    matchedTopics
+  };
+}
+
+function queryScore(document, queryExpansion) {
+  if (!queryExpansion.query) return { score: 0, matchedTerms: [] };
+  const [primary, ...expanded] = queryExpansion.terms;
+  let score = scoreTerm(document, primary, 1);
+  const matchedTerms = score > 0 ? [primary] : [];
+
+  for (const term of expanded) {
+    const termScore = scoreTerm(document, term, 0.22);
+    if (termScore > 0) {
+      score += Math.min(34, termScore);
+      if (matchedTerms.length < 8) matchedTerms.push(term);
+    }
+  }
+
+  return { score, matchedTerms: unique(matchedTerms) };
 }
 
 function matchesAny(documentValues, requestedValues) {
@@ -87,6 +148,7 @@ function matchesAny(documentValues, requestedValues) {
 
 export function searchDocuments(catalog, filters = {}) {
   const query = String(filters.query || '').trim();
+  const queryExpansion = expandQuery(catalog, query);
   const statuses = toArray(filters.statuses ?? filters.status);
   const types = toArray(filters.types ?? filters.type);
   const topics = toArray(filters.topics ?? filters.topic);
@@ -97,7 +159,7 @@ export function searchDocuments(catalog, filters = {}) {
   const limit = Math.min(100, Math.max(1, Number.parseInt(filters.limit || '30', 10) || 30));
 
   const results = catalog.documents
-    .map((document) => ({ document, score: queryScore(document, query) }))
+    .map((document) => ({ document, ...queryScore(document, queryExpansion) }))
     .filter(({ document, score }) => {
       if (query && score <= 0) return false;
       if (!matchesAny([document.status], statuses)) return false;
@@ -117,9 +179,10 @@ export function searchDocuments(catalog, filters = {}) {
 
   const total = results.length;
   const start = (page - 1) * limit;
-  const items = results.slice(start, start + limit).map(({ document, score }) => ({
+  const items = results.slice(start, start + limit).map(({ document, score, matchedTerms }) => ({
     ...document,
     relevanceScore: score,
+    matchedTerms,
     source: catalog.sourceById.get(document.sourceId) || null
   }));
 
@@ -131,8 +194,69 @@ export function searchDocuments(catalog, filters = {}) {
       total,
       totalPages: Math.max(1, Math.ceil(total / limit))
     },
-    appliedFilters: { query, statuses, types, topics, sourceIds, jurisdictions, permissions }
+    appliedFilters: {
+      query,
+      expandedTerms: queryExpansion.terms.slice(1),
+      matchedTopics: queryExpansion.matchedTopics,
+      statuses,
+      types,
+      topics,
+      sourceIds,
+      jurisdictions,
+      permissions
+    }
   };
+}
+
+export function getSuggestions(catalog, query = '', limit = 8) {
+  const safeLimit = Math.min(20, Math.max(1, Number.parseInt(limit, 10) || 8));
+  const normalizedQuery = normalizeText(query);
+  const compactQuery = compactText(query);
+
+  const topics = (catalog.searchDictionary || [])
+    .map((entry) => {
+      const keyword = normalizeText(entry.keyword);
+      const label = normalizeText(entry.label);
+      const aliases = (entry.aliases || []).map(normalizeText);
+      const expansions = (entry.expansions || []).map(normalizeText);
+      let score = entry.popular ? 10 : 0;
+
+      if (normalizedQuery) {
+        score = 0;
+        if (keyword === normalizedQuery) score = 120;
+        else if (aliases.includes(normalizedQuery)) score = 110;
+        else if (label === normalizedQuery) score = 100;
+        else if (keyword.includes(normalizedQuery) || normalizedQuery.includes(keyword)) score = 85;
+        else if (label.includes(normalizedQuery) || normalizedQuery.includes(label)) score = 75;
+        else if (aliases.some((value) => value.includes(normalizedQuery) || normalizedQuery.includes(value))) score = 65;
+        else if (expansions.some((value) => value.includes(normalizedQuery) || normalizedQuery.includes(value))) score = 45;
+        else if (compactQuery.length >= 2 && compactText([
+          entry.keyword,
+          entry.label,
+          ...(entry.aliases || []),
+          ...(entry.expansions || [])
+        ].join(' ')).includes(compactQuery)) score = 30;
+      }
+
+      return { ...entry, score };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.label.localeCompare(b.label, 'zh-CN'))
+    .slice(0, safeLimit)
+    .map(({ score, ...entry }) => entry);
+
+  const documents = normalizedQuery
+    ? searchDocuments(catalog, { query, limit: Math.min(5, safeLimit) }).items.map((document) => ({
+      id: document.id,
+      title: document.title,
+      number: document.number,
+      status: document.status,
+      topics: document.topics,
+      matchedTerms: document.matchedTerms
+    }))
+    : [];
+
+  return { query: String(query || ''), topics, documents };
 }
 
 function countBy(items, selector) {
@@ -309,4 +433,3 @@ export function findReplacementChain(catalog, documentIdOrNumber) {
 
   return { nodes, edges };
 }
-

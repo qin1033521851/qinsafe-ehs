@@ -105,6 +105,7 @@ function renderChanges() {
 function sourceInitial(name) {
   const aliases = {
     '国家法律法规数据库': '法',
+    '国家行政法规库': '规',
     '国务院政策文件库': '政',
     '全国标准信息公共服务平台': '标',
     '国家标准全文公开系统': 'GB',
@@ -158,10 +159,60 @@ function renderCatalog(result) {
   $('#resultCount').textContent = result.pagination.total;
   const filters = result.appliedFilters;
   const active = [filters.query, ...filters.statuses, ...filters.types, ...filters.topics].filter(Boolean);
-  $('#activeFilterSummary').textContent = active.length ? `当前条件：${active.join(' / ')}` : '显示当前演示数据集';
+  const expandedLabels = (filters.matchedTopics || []).map((topic) => topic.label);
+  const expansionNote = expandedLabels.length ? `；已联想：${expandedLabels.join('、')}` : '';
+  $('#activeFilterSummary').textContent = active.length ? `当前条件：${active.join(' / ')}${expansionNote}` : '显示当前演示数据集';
   $('#documentGrid').innerHTML = result.items.length
     ? result.items.map(documentCard).join('')
     : '<div class="no-results"><strong>没有匹配结果</strong><p>尝试清除部分筛选条件，或检查标准号中的空格和年份。</p></div>';
+}
+
+function renderPopularSearches(topics) {
+  $('#popularSearches').innerHTML = topics.slice(0, 16).map((topic) => `
+    <button class="search-chip" type="button" data-search-query="${escapeHtml(topic.keyword)}">${escapeHtml(topic.keyword)}</button>`).join('');
+}
+
+function renderSearchSuggestions(result) {
+  const container = $('#searchSuggestions');
+  const topicRows = result.topics.map((topic) => `
+    <button class="suggestion-row" type="button" role="option" data-search-query="${escapeHtml(topic.keyword)}">
+      <span class="suggestion-icon">题</span>
+      <span class="suggestion-copy"><strong>${escapeHtml(topic.label)}</strong><small>${escapeHtml(topic.description)}</small></span>
+      <span class="suggestion-number">${escapeHtml(topic.keyword)}</span>
+    </button>`).join('');
+  const documentRows = result.documents.map((document) => `
+    <button class="suggestion-row" type="button" role="option" data-document-id="${escapeHtml(document.id)}">
+      <span class="suggestion-icon">文</span>
+      <span class="suggestion-copy"><strong>${escapeHtml(document.title)}</strong><small>${escapeHtml(document.status)} · ${escapeHtml(document.topics.slice(0, 3).join('、'))}</small></span>
+      <span class="suggestion-number">${escapeHtml(document.number)}</span>
+    </button>`).join('');
+
+  const sections = [];
+  if (topicRows) sections.push(`<div class="suggestion-heading">相关主题与常用说法</div>${topicRows}`);
+  if (documentRows) sections.push(`<div class="suggestion-heading">法规与标准</div>${documentRows}`);
+  container.innerHTML = sections.join('');
+  container.hidden = sections.length === 0;
+  $('#heroSearch').setAttribute('aria-expanded', String(sections.length > 0));
+}
+
+async function loadSearchSuggestions(query = '') {
+  try {
+    const result = await api(`/api/suggestions?query=${encodeURIComponent(query)}&limit=8`);
+    renderSearchSuggestions(result);
+  } catch {
+    $('#searchSuggestions').hidden = true;
+    $('#heroSearch').setAttribute('aria-expanded', 'false');
+  }
+}
+
+function runHeroSearch(query) {
+  const cleanQuery = String(query || '').trim();
+  $('#heroSearch').value = cleanQuery;
+  $('#catalogQuery').value = cleanQuery;
+  $('#searchSuggestions').hidden = true;
+  $('#heroSearch').setAttribute('aria-expanded', 'false');
+  switchView('catalog');
+  loadCatalog({ query: cleanQuery });
 }
 
 async function loadCatalog(overrides = {}) {
@@ -298,12 +349,13 @@ async function checkHealth() {
 
 async function initialize() {
   try {
-    const [meta, stats, sources, changes, documents] = await Promise.all([
+    const [meta, stats, sources, changes, documents, popularSearches] = await Promise.all([
       api('/api/meta'),
       api('/api/stats'),
       api('/api/sources'),
       api('/api/changes'),
-      api('/api/documents?limit=100')
+      api('/api/documents?limit=100'),
+      api('/api/suggestions?limit=20')
     ]);
     state.meta = meta;
     state.stats = stats;
@@ -311,6 +363,7 @@ async function initialize() {
     state.changes = changes.items;
     state.documents = documents.items;
     $('#datasetBadge').textContent = `数据 v${meta.datasetVersion} · ${meta.asOf}`;
+    $('#sidebarVersion').textContent = `Prototype v${meta.datasetVersion}`;
     $('#sidebarAsOf').textContent = `核验截至 ${meta.asOf}`;
     $('#datasetNotice').textContent = meta.notice;
     renderStats();
@@ -318,6 +371,7 @@ async function initialize() {
     renderSources();
     populateFilters();
     renderCatalog(documents);
+    renderPopularSearches(popularSearches.topics);
     checkHealth();
   } catch (error) {
     showToast(`初始化失败：${error.message}`);
@@ -329,14 +383,27 @@ document.addEventListener('click', (event) => {
   if (navTarget) switchView(navTarget.dataset.viewTarget);
   const detailTarget = event.target.closest('[data-document-id]');
   if (detailTarget) openDocument(detailTarget.dataset.documentId);
+  const searchTarget = event.target.closest('[data-search-query]');
+  if (searchTarget) runHeroSearch(searchTarget.dataset.searchQuery);
 });
 
 $('#heroSearchForm').addEventListener('submit', (event) => {
   event.preventDefault();
-  const query = $('#heroSearch').value.trim();
-  $('#catalogQuery').value = query;
-  switchView('catalog');
-  loadCatalog({ query });
+  runHeroSearch($('#heroSearch').value);
+});
+
+$('#heroSearch').addEventListener('input', (event) => {
+  clearTimeout(loadSearchSuggestions.timer);
+  loadSearchSuggestions.timer = setTimeout(() => loadSearchSuggestions(event.target.value.trim()), 160);
+});
+
+$('#heroSearch').addEventListener('focus', () => loadSearchSuggestions($('#heroSearch').value.trim()));
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.hero-search-wrap')) {
+    $('#searchSuggestions').hidden = true;
+    $('#heroSearch').setAttribute('aria-expanded', 'false');
+  }
 });
 
 $('#catalogFilters').addEventListener('submit', (event) => {
@@ -369,4 +436,3 @@ window.addEventListener('hashchange', () => switchView(location.hash.slice(1), {
 restoreProfile();
 switchView(location.hash.slice(1) || 'dashboard', { updateHash: false });
 initialize();
-

@@ -6,6 +6,7 @@ import {
   assessApplicability,
   findReplacementChain,
   getDocumentStatus,
+  getSuggestions,
   getStats,
   loadCatalog,
   searchDocuments
@@ -124,6 +125,15 @@ async function handleApi(request, response, url) {
     return true;
   }
 
+  if (request.method === 'GET' && url.pathname === '/api/suggestions') {
+    sendJson(response, 200, getSuggestions(
+      catalog,
+      url.searchParams.get('query') || '',
+      url.searchParams.get('limit') || '8'
+    ));
+    return true;
+  }
+
   if (request.method === 'GET' && url.pathname === '/api/documents') {
     sendJson(response, 200, searchDocuments(catalog, queryObject(url.searchParams)));
     return true;
@@ -231,4 +241,3 @@ server.listen(port, '127.0.0.1', () => {
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => server.close(() => process.exit(0)));
 }
-
