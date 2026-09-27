@@ -1,6 +1,6 @@
 {
   "name": "ehs-regulation-assistant",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "EHS 法规与标准可信检索、适用性判断和工具调用 MVP",
   "type": "module",
@@ -15,4 +15,3 @@
     "node": ">=20"
   }
 }
-

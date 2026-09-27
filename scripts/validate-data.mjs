@@ -14,6 +14,16 @@ const required = [
   'summary', 'applicability', 'keywords', 'clauses'
 ];
 
+const dictionaryKeywords = new Set();
+for (const entry of catalog.searchDictionary || []) {
+  if (!entry.keyword || !entry.label || !entry.description) errors.push('检索词典存在缺少 keyword、label 或 description 的条目');
+  if (dictionaryKeywords.has(entry.keyword)) errors.push(`检索词典关键词重复：${entry.keyword}`);
+  dictionaryKeywords.add(entry.keyword);
+  if (!Array.isArray(entry.aliases) || !Array.isArray(entry.expansions)) errors.push(`检索词典 ${entry.keyword} 的 aliases/expansions 必须为数组`);
+}
+
+if (dictionaryKeywords.size < 20) warnings.push('检索词典主题少于20组，难以覆盖安全生产常见场景');
+
 const sourceIds = new Set();
 for (const source of catalog.sources) {
   if (sourceIds.has(source.id)) errors.push(`重复来源 ID：${source.id}`);
@@ -51,11 +61,10 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`);
   process.exitCode = 1;
 } else {
-  console.log(`数据校验通过：${catalog.documents.length} 个文档，${catalog.sources.length} 个来源。`);
+  console.log(`数据校验通过：${catalog.documents.length} 个文档，${catalog.sources.length} 个来源，${dictionaryKeywords.size} 组检索主题。`);
 }
 
 if (warnings.length) {
   console.warn('待复核提醒：');
   for (const warning of warnings) console.warn(`- ${warning}`);
 }
-

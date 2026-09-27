@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="EHS 法规与标准可信检索、适用性判断和工具调用 MVP" />
     <title>EHS Compass · 法规标准智能助手</title>
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=0.2.0-20260927" />
   </head>
   <body>
     <div class="app-shell">
@@ -48,7 +48,7 @@
         </div>
 
         <footer class="sidebar-footer">
-          <span>Prototype v0.1.0</span>
+          <span id="sidebarVersion">Prototype v0.2.0</span>
           <span id="sidebarAsOf">核验截至 —</span>
         </footer>
       </aside>
@@ -72,12 +72,19 @@
               <span class="eyebrow">EHS REGULATORY INTELLIGENCE</span>
               <h1>从“找到文件”到<br /><em>知道该做什么</em></h1>
               <p>统一检索安全生产、职业卫生、生态环境与特种设备要求，先核对状态和来源，再形成可执行的合规判断。</p>
-              <form class="hero-search" id="heroSearchForm">
-                <label class="sr-only" for="heroSearch">搜索法规或标准</label>
-                <span aria-hidden="true">⌕</span>
-                <input id="heroSearch" type="search" placeholder="输入标准号、法规名称或业务场景，例如：GBZ 188" autocomplete="off" />
-                <button type="submit">可信检索</button>
-              </form>
+              <div class="hero-search-wrap">
+                <form class="hero-search" id="heroSearchForm" role="search">
+                  <label class="sr-only" for="heroSearch">搜索法规或标准</label>
+                  <span aria-hidden="true">⌕</span>
+                  <input id="heroSearch" type="search" placeholder="输入关键词、俗称、法规名称或标准号，例如：烟花、有限空间、GB 30871" autocomplete="off" aria-autocomplete="list" aria-controls="searchSuggestions" aria-expanded="false" />
+                  <button type="submit">可信检索</button>
+                </form>
+                <div class="search-suggestions" id="searchSuggestions" role="listbox" hidden></div>
+              </div>
+              <div class="popular-searches" aria-label="常用安全生产主题">
+                <span>常用主题</span>
+                <div id="popularSearches"></div>
+              </div>
               <div class="trust-row">
                 <span>✓ 官方来源</span>
                 <span>✓ 时效状态</span>
@@ -224,6 +231,11 @@
                   <label class="choice-chip"><input type="checkbox" name="industries" value="制造业" checked /><span>制造业</span></label>
                   <label class="choice-chip"><input type="checkbox" name="industries" value="化工" /><span>化工</span></label>
                   <label class="choice-chip"><input type="checkbox" name="industries" value="纺织" /><span>纺织</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="industries" value="工贸" /><span>工贸</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="industries" value="建筑施工" /><span>建筑施工</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="industries" value="矿山" /><span>矿山</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="industries" value="冶金" /><span>冶金</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="industries" value="烟花爆竹" /><span>烟花爆竹</span></label>
                   <label class="choice-chip"><input type="checkbox" name="industries" value="交通" /><span>交通</span></label>
                 </div>
               </fieldset>
@@ -238,6 +250,13 @@
                   <label class="choice-chip"><input type="checkbox" name="hazards" value="废气" /><span>废气</span></label>
                   <label class="choice-chip"><input type="checkbox" name="hazards" value="废水" /><span>废水</span></label>
                   <label class="choice-chip"><input type="checkbox" name="hazards" value="特种设备" /><span>特种设备</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="火灾爆炸" /><span>火灾爆炸</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="有限空间" /><span>有限空间</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="可燃性粉尘" /><span>可燃性粉尘</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="触电" /><span>触电</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="机械伤害" /><span>机械伤害</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="高处坠落" /><span>高处坠落</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="hazards" value="危险废物" /><span>危险废物</span></label>
                 </div>
               </fieldset>
 
@@ -247,6 +266,12 @@
                   <label class="choice-chip"><input type="checkbox" name="facilities" value="生产场所" checked /><span>生产场所</span></label>
                   <label class="choice-chip"><input type="checkbox" name="facilities" value="危化品仓库" /><span>危化品仓库</span></label>
                   <label class="choice-chip"><input type="checkbox" name="facilities" value="压力容器" /><span>压力容器</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="facilities" value="压力管道" /><span>压力管道</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="facilities" value="锅炉" /><span>锅炉</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="facilities" value="起重机械" /><span>起重机械</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="facilities" value="有限空间" /><span>有限空间</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="facilities" value="除尘系统" /><span>除尘系统</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="facilities" value="污染防治设施" /><span>污染防治设施</span></label>
                   <label class="choice-chip"><input type="checkbox" name="facilities" value="污水处理设施" /><span>污水处理设施</span></label>
                   <label class="choice-chip"><input type="checkbox" name="facilities" value="实验室" /><span>实验室</span></label>
                 </div>
@@ -259,6 +284,13 @@
                   <label class="choice-chip"><input type="checkbox" name="topics" value="职业卫生" /><span>职业卫生</span></label>
                   <label class="choice-chip"><input type="checkbox" name="topics" value="生态环境" /><span>生态环境</span></label>
                   <label class="choice-chip"><input type="checkbox" name="topics" value="特种设备" /><span>特种设备</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="topics" value="危险化学品" /><span>危险化学品</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="topics" value="消防" /><span>消防</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="topics" value="应急管理" /><span>应急管理</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="topics" value="有限空间" /><span>有限空间</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="topics" value="粉尘防爆" /><span>粉尘防爆</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="topics" value="个体防护" /><span>个体防护</span></label>
+                  <label class="choice-chip"><input type="checkbox" name="topics" value="电气安全" /><span>电气安全</span></label>
                 </div>
               </fieldset>
 
@@ -361,7 +393,6 @@
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script type="module" src="/app.js"></script>
+    <script type="module" src="/app.js?v=0.2.0-20260927"></script>
   </body>
 </html>
-
